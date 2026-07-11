@@ -2,11 +2,13 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../view_models/profile_view_model.dart';
+import '../../dashboard/view_models/dashboard_view_model.dart';
 import '../../subscription/views/subscription_view.dart';
 import '../../progress/views/progress_view.dart';
 import '../../meals/views/meal_view.dart';
 import '../../workout_tracker/views/workout_tracker_view.dart';
 import '../../tasks/views/tasks_view.dart';
+import '../../gyms/views/explore_gym_view.dart';
 import '../../auth/views/login_view.dart';
 
 class ProfileView extends StatelessWidget {
@@ -14,33 +16,37 @@ class ProfileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => ProfileViewModel(),
-      child: Consumer<ProfileViewModel>(
-        builder: (context, viewModel, _) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ProfileViewModel()),
+      ],
+      child: Consumer2<ProfileViewModel, DashboardViewModel>(
+        builder: (context, profileVM, dashVM, _) {
           return Scaffold(
             backgroundColor: Colors.black,
             appBar: AppBar(
               title: const Text('SOLDIER PROFILE', style: TextStyle(fontSize: 14, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
-              automaticallyImplyLeading: false, // Fix: remove back button or default leading
+              automaticallyImplyLeading: false,
               actions: [
                 Builder(
                   builder: (context) => IconButton(
                     icon: const Icon(Icons.menu_rounded, color: Colors.red),
-                    onPressed: () => Scaffold.of(context).openEndDrawer(), // Fix: open menu from right
+                    onPressed: () => Scaffold.of(context).openEndDrawer(),
                   ),
                 ),
               ],
             ),
-            endDrawer: _buildGlassDrawer(context), // Fix: drawer on the right
+            endDrawer: _buildGlassDrawer(context),
             body: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildProfileHeader(viewModel),
+                  _buildProfileHeader(profileVM),
                   const SizedBox(height: 30),
-                  _buildStatsGrid(viewModel),
+                  _buildDailyGoalCard(dashVM),
+                  const SizedBox(height: 30),
+                  _buildStatsGrid(profileVM),
                   const SizedBox(height: 40),
                   _buildSectionHeader('RECENT ACHIEVEMENTS'),
                   const SizedBox(height: 20),
@@ -52,8 +58,8 @@ class ProfileView extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 40),
-                  _buildNotificationSettings(viewModel),
-                  const SizedBox(height: 120), // Extra space at bottom
+                  _buildNotificationSettings(profileVM),
+                  const SizedBox(height: 120),
                 ],
               ),
             ),
@@ -63,19 +69,87 @@ class ProfileView extends StatelessWidget {
     );
   }
 
+  Widget _buildDailyGoalCard(DashboardViewModel viewModel) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: const Color(0xFF121212),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    height: 100,
+                    width: 100,
+                    child: CircularProgressIndicator(
+                      value: viewModel.dailyGoalProgress,
+                      strokeWidth: 8,
+                      backgroundColor: Colors.white10,
+                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.red),
+                    ),
+                  ),
+                  Text(
+                    '${(viewModel.dailyGoalProgress * 100).toInt()}%',
+                    style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 30),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('DAILY GOAL', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 4),
+                    Text(
+                      'You have completed most of your daily tasks. Keep it up!',
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 11),
+                    ),
+                  ],
+                ),
+              )
+            ],
+          ),
+          const SizedBox(height: 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildGoalStat('${viewModel.kcalBurned}', 'KCAL'),
+              _buildGoalStat('${viewModel.activeMinutes}', 'MINS'),
+              _buildGoalStat('3.2', 'LITERS'),
+            ],
+          )
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGoalStat(String value, String label) {
+    return Column(
+      children: [
+        Text(value, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+        Text(label, style: const TextStyle(color: Colors.white38, fontSize: 9, fontWeight: FontWeight.bold)),
+      ],
+    );
+  }
+
   Widget _buildGlassDrawer(BuildContext context) {
     return Drawer(
       backgroundColor: Colors.transparent,
       child: Stack(
         children: [
-          // Glass Backdrop
           BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
             child: Container(
               color: Colors.black.withValues(alpha: 0.7),
             ),
           ),
-          // Content
           SafeArea(
             child: Column(
               children: [
@@ -88,13 +162,15 @@ class ProfileView extends StatelessWidget {
                       _buildDrawerItem(context, Icons.fitness_center, 'WORKOUT STATION', const WorkoutTrackerView()),
                       _buildDrawerItem(context, Icons.restaurant_menu, 'MEAL ROUTINE', const MealView()),
                       _buildDrawerItem(context, Icons.task_alt_rounded, 'DAILY MISSIONS', const TasksView(), isNew: true),
+                      _buildDrawerItem(context, Icons.explore_outlined, 'ELITE GYMS', const ExploreGymView()),
                       _buildDrawerItem(context, Icons.star_outline, 'MEMBERSHIP', const SubscriptionView()),
-                      _buildDrawerItem(context, Icons.settings_outlined, 'SETTINGS', const Scaffold(body: Center(child: Text('Settings')))), // Fix: Settings under menubar
+                      _buildDrawerItem(context, Icons.settings_outlined, 'SETTINGS', const Scaffold(body: Center(child: Text('Settings')))),
+                      _buildLogoutButton(context),
                     ],
                   ),
                 ),
-                _buildLogoutButton(context),
-                const SizedBox(height: 40), // Fix: ensure logout isn't cut off by navbar
+                SizedBox(height: 100,)
+
               ],
             ),
           ),
@@ -153,8 +229,8 @@ class ProfileView extends StatelessWidget {
             (route) => false,
           );
         },
-        icon: const Icon(Icons.logout_rounded, color: Colors.white38, size: 18),
-        label: const Text('LOGOUT', style: TextStyle(color: Colors.white38, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2)),
+        icon: const Icon(Icons.logout_rounded, color: Colors.red, size: 18),
+        label: const Text('LOGOUT', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2)),
       ),
     );
   }
@@ -171,7 +247,7 @@ class ProfileView extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
                 image: const DecorationImage(
-                  image: NetworkImage('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT3_yLpVlrasOS2ZQimicUQRkd3vVT_3cL06Q0MVshRjaFCSiXwwqx8e1B1&s=10'),
+                  image: NetworkImage('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRS-83fDemTfOKUqUigqE92EvX_-hj239FrPJyXjxJtCjBIuvtryan-geWR&s=10'),
                   fit: BoxFit.cover,
                 ),
               ),
@@ -257,7 +333,7 @@ class ProfileView extends StatelessWidget {
             children: [
               Icon(Icons.notifications_none, color: Colors.white24),
               SizedBox(width: 16),
-              Text('NOTIFICATIONS', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+              const Text('NOTIFICATIONS', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
             ],
           ),
           const SizedBox(height: 20),

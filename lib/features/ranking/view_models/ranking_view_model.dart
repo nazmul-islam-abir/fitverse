@@ -5,14 +5,14 @@ class RankingViewModel extends ChangeNotifier {
   final List<RankUser> topRankers = [
     RankUser(
       name: 'Marcus Thorne',
-      avatar: 'https://images.unsplash.com/photo-1567013127542-490d757e51fe?q=80&w=200',
+      avatar: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRvvTvR-3YspP4hqBCFpypqsYGaAwa5TnTKL9VKp4nZZ9eZDoZ3hLUimtg&s=10',
       level: 98,
       xp: 125400,
       rank: 1,
     ),
     RankUser(
       name: 'Sarah Dracos',
-      avatar: 'https://images.unsplash.com/photo-1548690312-e3b507d8d110?q=80&w=200',
+      avatar: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRYfv0AqCTUw_SQ2C1HcQKyVaUHl5zFddIuOMyyv7PeWUKZLBmd9PhTNg8&s=10',
       level: 95,
       xp: 118200,
       rank: 2,

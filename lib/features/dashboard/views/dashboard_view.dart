@@ -17,19 +17,20 @@ class DashboardView extends StatelessWidget {
             backgroundColor: Colors.black,
             body: SafeArea(
               child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildHeader(context, viewModel),
                     const SizedBox(height: 30),
-                    _buildDailyGoalCard(viewModel),
-                    const SizedBox(height: 30),
                     _buildRankingCard(context, viewModel),
+                    const SizedBox(height: 30),
+                    _buildEventsSection(viewModel),
                     const SizedBox(height: 30),
                     _buildFeaturedWorkout(viewModel),
                     const SizedBox(height: 30),
-                    _buildUpcomingClasses(),
+                    _buildNewsSection(viewModel),
                     const SizedBox(height: 100),
                   ],
                 ),
@@ -54,9 +55,9 @@ class DashboardView extends StatelessWidget {
                 style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
                 overflow: TextOverflow.ellipsis,
               ),
-              Text(
+              const Text(
                 'Your intensity level is 88% today. Ready to crush it?',
-                style: const TextStyle(color: Colors.white54, fontSize: 13),
+                style: TextStyle(color: Colors.white54, fontSize: 13),
                 overflow: TextOverflow.ellipsis,
               ),
             ],
@@ -81,52 +82,6 @@ class DashboardView extends StatelessWidget {
           ),
         )
       ],
-    );
-  }
-
-  Widget _buildDailyGoalCard(DashboardViewModel viewModel) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: const Color(0xFF121212),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                height: 150,
-                width: 150,
-                child: CircularProgressIndicator(
-                  value: viewModel.dailyGoalProgress,
-                  strokeWidth: 12,
-                  backgroundColor: Colors.white10,
-                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.red),
-                ),
-              ),
-              Column(
-                children: [
-                    Text(
-                      '${(viewModel.dailyGoalProgress * 100).toInt()}%',
-                      style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900),
-                    ),
-                  const Text('DAILY GOAL', style: TextStyle(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold)),
-                ],
-              )
-            ],
-          ),
-          const SizedBox(height: 30),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildStatItem('${viewModel.kcalBurned}', 'KCAL'),
-              _buildStatItem('${viewModel.activeMinutes}', 'MINS'),
-            ],
-          )
-        ],
-      ),
     );
   }
 
@@ -182,11 +137,182 @@ class DashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildStatItem(String value, String label) {
+  Widget _buildEventsSection(DashboardViewModel viewModel) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(value, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-        Text(label, style: const TextStyle(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'UPCOMING EVENTS & CLASSES',
+              style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2),
+            ),
+            TextButton(
+              onPressed: () {},
+              child: const Text('VIEW ALL', style: TextStyle(color: Colors.white38, fontSize: 10)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 200,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: viewModel.events.length,
+            itemBuilder: (context, index) {
+              final event = viewModel.events[index];
+              return Container(
+                width: 280,
+                margin: const EdgeInsets.only(right: 15),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  image: DecorationImage(
+                    image: NetworkImage(event.imageUrl),
+                    fit: BoxFit.cover,
+                    colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.5), BlendMode.darken),
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    if (event.isClass)
+                      Positioned(
+                        top: 15,
+                        left: 15,
+                        child: _buildSmallBadge('CLASS'),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            event.title.toUpperCase(),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              const Icon(Icons.calendar_today, color: Colors.red, size: 12),
+                              const SizedBox(width: 6),
+                              Text(
+                                event.date,
+                                style: const TextStyle(color: Colors.white70, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              const Icon(Icons.location_on, color: Colors.white38, size: 12),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  event.location,
+                                  style: const TextStyle(color: Colors.white38, fontSize: 11),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNewsSection(DashboardViewModel viewModel) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'FITNESS INSIGHTS',
+          style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 2),
+        ),
+        const SizedBox(height: 15),
+        ...viewModel.news.map((newsItem) => Container(
+              margin: const EdgeInsets.only(bottom: 15),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF121212),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      color: const Color(0xFF1E1E1E),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(
+                        newsItem.imageUrl,
+                        width: 80,
+                        height: 80,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => const Center(
+                          child: Icon(Icons.image_not_supported_outlined, color: Colors.white10),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 15),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          newsItem.title,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Icon(Icons.person_outline, color: Colors.red, size: 12),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                newsItem.author,
+                                style: const TextStyle(color: Colors.white38, fontSize: 10),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Icon(Icons.access_time, color: Colors.white24, size: 12),
+                            const SizedBox(width: 4),
+                            Text(
+                              newsItem.timeAgo,
+                              style: const TextStyle(color: Colors.white24, fontSize: 10),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Icon(Icons.arrow_forward_ios, color: Colors.white10, size: 14),
+                ],
+              ),
+            )),
       ],
     );
   }
@@ -240,59 +366,15 @@ class DashboardView extends StatelessWidget {
 
   Widget _buildSmallBadge(String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: Colors.red.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: Colors.red.withValues(alpha: 0.4)),
       ),
-      child: Text(text, style: const TextStyle(color: Colors.red, fontSize: 10, fontWeight: FontWeight.bold)),
-    );
-  }
-
-  Widget _buildUpcomingClasses() {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text('Upcoming Classes', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-            TextButton(onPressed: () {}, child: const Text('VIEW ALL', style: TextStyle(color: Colors.red, fontSize: 12))),
-          ],
-        ),
-        _buildClassItem('Power Lifting', '16:00 • Coach Sarah', Icons.fitness_center),
-        _buildClassItem('HIIT Blitz', '18:00 • Coach Mike', Icons.bolt),
-      ],
-    );
-  }
-
-  Widget _buildClassItem(String title, String subtitle, IconData icon) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF121212),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, color: Colors.white, size: 20),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                Text(subtitle, style: const TextStyle(color: Colors.white38, fontSize: 12)),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, color: Colors.white24),
-        ],
+      child: Text(
+        text,
+        style: const TextStyle(color: Colors.red, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1),
       ),
     );
   }
